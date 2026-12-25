@@ -1,0 +1,101 @@
+<template>
+  <!--
+    TEST 2 (the most important for the map): write a PNG to device storage at runtime,
+    then display it with <image src="internal://files/...">. This simulates "the phone sends a tile -> the watch saves it -> the watch shows it".
+  -->
+  <div class="page">
+    <text class="btn" onclick="run">Ghi ảnh ra file và hiển thị</text>
+    <image if="{{src}}" class="tile" src="{{src}}" oncomplete="onImg(true)" onerror="onImg(false)"></image>
+    <text class="log">{{log}}</text>
+  </div>
+</template>
+
+<script>
+import file from '@system.file'
+import sampleTile from '../../common/sample-tile.js'
+import { base64ToBytes } from '../../common/util.js'
+
+const DIR = 'internal://files/spike'
+
+export default {
+  private: {
+    src: '',
+    log: 'Nhấn nút để chạy.\n(Base64 → Uint8Array → writeArrayBuffer → image)'
+  },
+
+  run() {
+    this.src = ''
+    const t0 = Date.now()
+    let bytes
+    try {
+      bytes = base64ToBytes(sampleTile)
+    } catch (e) {
+      this.log = 'Lỗi giải mã base64: ' + e
+      return
+    }
+    const t1 = Date.now()
+    const uri = DIR + '/tile_' + t0 + '.png'
+    file.mkdir({
+      uri: DIR,
+      recursive: true,
+      complete: () => {
+        file.writeArrayBuffer({
+          uri,
+          buffer: bytes,
+          success: () => {
+            const t2 = Date.now()
+            file.get({
+              uri,
+              success: (info) => {
+                this.log = 'Ghi OK: ' + bytes.length + ' B\nDecode ' + (t1 - t0) + ' ms, ghi ' + (t2 - t1) +
+                  ' ms\nfile.get length=' + info.length + '\nĐang hiển thị ' + uri
+                this.src = uri
+              },
+              fail: (d, code) => {
+                this.log = 'Ghi OK nhưng file.get lỗi ' + code
+                this.src = uri
+              }
+            })
+          },
+          fail: (data, code) => {
+            this.log = 'writeArrayBuffer LỖI code=' + code + ' ' + JSON.stringify(data)
+          }
+        })
+      }
+    })
+  },
+
+  onImg(ok) {
+    this.log = this.log + (ok ? '\n→ ẢNH HIỂN THỊ ĐƯỢC ✔' : '\n→ image KHÔNG đọc được file ✘')
+  }
+}
+</script>
+
+<style>
+.page {
+  flex-direction: column;
+  align-items: center;
+  background-color: #000000;
+  padding-top: 10px;
+}
+.btn {
+  width: 400px;
+  height: 64px;
+  border-radius: 14px;
+  background-color: #1a73e8;
+  color: #ffffff;
+  font-size: 22px;
+  text-align: center;
+}
+.tile {
+  width: 220px;
+  height: 220px;
+  margin-top: 8px;
+}
+.log {
+  width: 410px;
+  font-size: 18px;
+  color: #ffffff;
+  margin-top: 6px;
+}
+</style>

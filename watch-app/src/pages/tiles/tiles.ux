@@ -1,0 +1,150 @@
+<template>
+  <!--
+    TEST 3: a 3x3 tile grid inside a stack, panned by changing left/top (simulating movement).
+    Measures timer/render responsiveness, and tries rotating the arrow (transform is not in the style docs
+    -> needs a visual check: if the arrow does not rotate, the map has to be north-up).
+  -->
+  <stack class="root">
+    <image for="{{tiles}}" class="tile" src="{{$item.src}}"
+           style="left: {{$item.x + offX}}px; top: {{$item.y + offY}}px;"></image>
+    <image class="arrow" src="/common/arrow.png" style="transform: rotate({{angle}}deg);"></image>
+    <div class="hud">
+      <text class="hud-text">{{hud}}</text>
+    </div>
+    <div class="controls">
+      <text class="btn" onclick="toggle">{{running ? 'Dừng' : 'Chạy'}}</text>
+      <text class="btn" onclick="rotate">Xoay</text>
+    </div>
+  </stack>
+</template>
+
+<script>
+const TILE = 256
+const SCREEN_W = 432
+const SCREEN_H = 514
+
+function makeTiles() {
+  const list = []
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    list.push({ src: '/common/tiles/t_' + c + '_' + r + '.png', x: c * TILE, y: r * TILE })
+  }
+  return list
+}
+
+export default {
+  private: {
+    tiles: makeTiles(),
+    offX: -150,
+    offY: -230,
+    angle: 0,
+    running: false,
+    hud: 'Nhấn Chạy',
+    timer: null,
+    frames: 0,
+    startAt: 0,
+    maxGap: 0,
+    lastTick: 0,
+    step: 0
+  },
+
+  onHide() {
+    this.stop()
+  },
+
+  onDestroy() {
+    this.stop()
+  },
+
+  toggle() {
+    if (this.running) this.stop()
+    else this.start()
+  },
+
+  start() {
+    this.running = true
+    this.frames = 0
+    this.maxGap = 0
+    this.startAt = Date.now()
+    this.lastTick = this.startAt
+    this.timer = setInterval(() => this.tick(), 100)
+  },
+
+  stop() {
+    if (this.timer) clearInterval(this.timer)
+    this.timer = null
+    this.running = false
+  },
+
+  tick() {
+    const now = Date.now()
+    this.maxGap = Math.max(this.maxGap, now - this.lastTick)
+    this.lastTick = now
+    this.frames++
+    this.step++
+    // Move along a small loop to simulate driving
+    const t = this.step / 40
+    this.offX = Math.round(-256 + Math.cos(t) * 90 + SCREEN_W / 2 - 128)
+    this.offY = Math.round(-256 + Math.sin(t) * 90 + SCREEN_H / 2 - 160)
+    const elapsed = (now - this.startAt) / 1000
+    if (this.frames % 5 === 0) {
+      this.hud = 'Cập nhật: ' + (this.frames / elapsed).toFixed(1) + '/s · trễ max ' + this.maxGap + ' ms'
+    }
+  },
+
+  rotate() {
+    this.angle = (this.angle + 45) % 360
+  }
+}
+</script>
+
+<style>
+.root {
+  width: 432px;
+  height: 514px;
+  background-color: #f2efe9;
+}
+.tile {
+  position: absolute;
+  width: 256px;
+  height: 256px;
+}
+.arrow {
+  position: absolute;
+  left: 180px;
+  top: 300px;
+  width: 72px;
+  height: 72px;
+}
+.hud {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 432px;
+  height: 56px;
+  background-color: #0b6e4f;
+  justify-content: center;
+  align-items: center;
+}
+.hud-text {
+  font-size: 20px;
+  color: #ffffff;
+}
+.controls {
+  position: absolute;
+  left: 0px;
+  top: 440px;
+  width: 432px;
+  height: 70px;
+  justify-content: space-around;
+  align-items: center;
+}
+.btn {
+  width: 180px;
+  height: 56px;
+  border-radius: 14px;
+  background-color: #1a73e8;
+  color: #ffffff;
+  font-size: 22px;
+  text-align: center;
+}
+</style>

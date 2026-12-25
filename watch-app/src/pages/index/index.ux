@@ -1,0 +1,50 @@
+<template>
+  <div class="page">
+    <text class="title">RN Spike G0</text>
+    <text class="sub">Redmi Navigator · test đồng hồ</text>
+    <text class="btn" onclick="go('/pages/image')">1. Ảnh đóng gói</text>
+    <text class="btn" onclick="go('/pages/file')">2. Ghi + đọc ảnh từ file</text>
+    <text class="btn" onclick="go('/pages/tiles')">3. Lưới tile + di chuyển</text>
+    <text class="btn" onclick="go('/pages/link')">4. Nhận dữ liệu điện thoại</text>
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+
+export default {
+  private: {},
+  go(uri) {
+    router.push({ uri })
+  }
+}
+</script>
+
+<style>
+.page {
+  flex-direction: column;
+  align-items: center;
+  padding-top: 40px;
+  background-color: #000000;
+}
+.title {
+  font-size: 34px;
+  color: #ffffff;
+  font-weight: bold;
+}
+.sub {
+  font-size: 20px;
+  color: #9aa0a6;
+  margin-bottom: 18px;
+}
+.btn {
+  width: 380px;
+  height: 72px;
+  margin-top: 12px;
+  border-radius: 16px;
+  background-color: #1a73e8;
+  color: #ffffff;
+  font-size: 24px;
+  text-align: center;
+}
+</style>

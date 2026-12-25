@@ -1,0 +1,161 @@
+<template>
+  <!--
+    TEST 4: receive data from the phone via @system.interconnect.
+    Measures: message count, bytes, msg/s, B/s, lost messages (by seq), latency (if the phone sends "ts"
+    and the clocks are roughly in sync; also echoes an ACK so the phone can measure RTT when the channel is two-way).
+    Phone message format: {"t":"PING","q":<seq>,"ts":<ms>,"pad":"..."}
+  -->
+  <div class="page">
+    <text class="state">{{stateText}}</text>
+    <text class="stats">{{stats}}</text>
+    <text class="last">{{last}}</text>
+    <div class="row">
+      <text class="btn" onclick="reset">Reset</text>
+      <text class="btn" onclick="check">Kiểm tra</text>
+    </div>
+  </div>
+</template>
+
+<script>
+import interconnect from '@system.interconnect'
+import brightness from '@system.brightness'
+import vibrator from '@system.vibrator'
+import { utf8Length } from '../../common/util.js'
+
+export default {
+  private: {
+    stateText: 'Khởi tạo…',
+    stats: '',
+    last: '',
+    count: 0,
+    bytes: 0,
+    firstAt: 0,
+    lastSeq: -1,
+    lost: 0,
+    latSum: 0,
+    latN: 0,
+    latMax: 0,
+    conn: null
+  },
+
+  onInit() {
+    try {
+      brightness.setKeepScreenOn({ keepScreenOn: true })
+    } catch (e) {}
+    try {
+      const conn = interconnect.instance()
+      this.conn = conn
+      conn.onopen = (d) => {
+        this.stateText = 'Đã mở kết nối' + (d && d.isReconnected ? ' (kết nối lại)' : '')
+      }
+      conn.onclose = (d) => {
+        this.stateText = 'Đã đóng: ' + JSON.stringify(d || {})
+      }
+      conn.onerror = (d) => {
+        this.stateText = 'Lỗi: ' + JSON.stringify(d || {})
+      }
+      conn.onmessage = (e) => this.onMessage(e)
+      this.check()
+    } catch (e) {
+      this.stateText = 'interconnect không khả dụng: ' + e
+    }
+  },
+
+  onDestroy() {
+    try {
+      brightness.setKeepScreenOn({ keepScreenOn: false })
+    } catch (e) {}
+  },
+
+  check() {
+    if (!this.conn) return
+    this.conn.getReadyState({
+      success: (d) => {
+        this.stateText = 'Trạng thái: ' + (d.status === 1 ? 'ĐÃ KẾT NỐI' : d.status === 2 ? 'NGẮT' : d.status)
+      },
+      fail: (d, code) => {
+        this.stateText = 'getReadyState lỗi ' + code
+      }
+    })
+  },
+
+  onMessage(e) {
+    const raw = typeof e === 'string' ? e : (e && e.data !== undefined ? e.data : JSON.stringify(e))
+    const text = typeof raw === 'string' ? raw : JSON.stringify(raw)
+    const now = Date.now()
+    if (this.count === 0) {
+      this.firstAt = now
+      vibrator.vibrate({ mode: 'short' })
+    }
+    this.count++
+    this.bytes += utf8Length(text)
+    let msg = null
+    try { msg = JSON.parse(text) } catch (err) {}
+    if (msg && typeof msg.q === 'number') {
+      if (this.lastSeq >= 0 && msg.q > this.lastSeq + 1) this.lost += msg.q - this.lastSeq - 1
+      this.lastSeq = msg.q
+      if (typeof msg.ts === 'number') {
+        const lat = now - msg.ts
+        this.latSum += lat; this.latN++; this.latMax = Math.max(this.latMax, lat)
+      }
+      // Echo ACK so the phone can measure RTT (only works if the channel is two-way)
+      if (this.conn) {
+        this.conn.send({ data: { t: 'ACK', q: msg.q, wt: now } })
+      }
+    }
+    const secs = Math.max(0.001, (now - this.firstAt) / 1000)
+    this.stats = 'Tin: ' + this.count + ' · mất: ' + this.lost +
+      '\n' + (this.count / secs).toFixed(2) + ' tin/s · ' + Math.round(this.bytes / secs) + ' B/s' +
+      '\nTổng ' + this.bytes + ' B' +
+      (this.latN ? '\nTrễ TB ' + Math.round(this.latSum / this.latN) + ' ms · max ' + this.latMax + ' ms' : '')
+    this.last = text.length > 90 ? text.substring(0, 90) + '…' : text
+  },
+
+  reset() {
+    this.count = 0; this.bytes = 0; this.lastSeq = -1; this.lost = 0
+    this.latSum = 0; this.latN = 0; this.latMax = 0
+    this.stats = ''; this.last = ''
+  }
+}
+</script>
+
+<style>
+.page {
+  flex-direction: column;
+  align-items: center;
+  background-color: #000000;
+  padding-top: 24px;
+}
+.state {
+  font-size: 22px;
+  color: #ffd54f;
+  width: 400px;
+  text-align: center;
+}
+.stats {
+  font-size: 24px;
+  color: #ffffff;
+  width: 400px;
+  margin-top: 12px;
+}
+.last {
+  font-size: 16px;
+  color: #9aa0a6;
+  width: 400px;
+  margin-top: 10px;
+}
+.row {
+  width: 432px;
+  justify-content: space-around;
+  margin-top: 16px;
+}
+.btn {
+  width: 180px;
+  height: 56px;
+  border-radius: 14px;
+  background-color: #1a73e8;
+  color: #ffffff;
+  font-size: 22px;
+  text-align: center;
+}
+</style>

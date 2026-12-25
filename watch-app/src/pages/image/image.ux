@@ -1,0 +1,52 @@
+<template>
+  <!-- TEST 1: display bundled PNG images (RGBA and 8-bit palette) -->
+  <div class="page">
+    <text class="label">RGBA 256px</text>
+    <image class="tile" src="/common/tiles/t_1_1.png" oncomplete="ok('rgba')" onerror="fail('rgba')"></image>
+    <text class="label">Palette 8-bit</text>
+    <image class="tile" src="/common/tile_pal.png" oncomplete="ok('pal')" onerror="fail('pal')"></image>
+    <text class="result">{{result}}</text>
+  </div>
+</template>
+
+<script>
+export default {
+  private: {
+    result: 'Đang tải…',
+    states: {}
+  },
+  ok(name) {
+    this.states[name] = 'OK'
+    this.render()
+  },
+  fail(name) {
+    this.states[name] = 'LỖI'
+    this.render()
+  },
+  render() {
+    this.result = 'RGBA: ' + (this.states.rgba || '?') + ' · Palette: ' + (this.states.pal || '?')
+  }
+}
+</script>
+
+<style>
+.page {
+  flex-direction: column;
+  align-items: center;
+  background-color: #000000;
+  padding-top: 8px;
+}
+.label {
+  font-size: 18px;
+  color: #9aa0a6;
+}
+.tile {
+  width: 200px;
+  height: 200px;
+}
+.result {
+  font-size: 22px;
+  color: #ffffff;
+  margin-top: 6px;
+}
+</style>

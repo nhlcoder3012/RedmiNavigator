@@ -1,0 +1,10 @@
+<script>
+export default {
+  onCreate() {
+    console.log('[RN] app created')
+  },
+  onDestroy() {
+    console.log('[RN] app destroyed')
+  }
+}
+</script>

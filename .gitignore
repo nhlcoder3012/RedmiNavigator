@@ -1,0 +1,24 @@
+# Build
+.gradle/
+build/
+.kotlin/
+*.apk
+*.aab
+
+# IDE
+.idea/
+*.iml
+.vscode/
+captures/
+
+# Local configuration and secrets: NEVER commit these
+local.properties
+secrets.properties
+*.jks
+*.keystore
+
+# Watch app (Vela JS)
+watch-app/node_modules/
+watch-app/dist/
+watch-app/build/
+watch-app/sign/**/private.pem
